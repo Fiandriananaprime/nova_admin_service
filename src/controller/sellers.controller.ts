@@ -14,15 +14,13 @@ export class SellerController {
     ){}
 
     async createApplication(
-        request: FastifyRequest<{
-            Body: CreateSellerApplicationBody;
-            Headers: { "x-user-id": string };
-        }>,
+        request: FastifyRequest,
         reply: FastifyReply
     ){
         const userId = this.requireApplicant(request);
+        const body = request.body as CreateSellerApplicationBody;
         const application = await this.sellerService.submitApplication({
-            ...request.body,
+            ...body,
             userId,
         });
 
