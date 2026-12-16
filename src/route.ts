@@ -57,7 +57,7 @@ export const routes = (app: FastifyInstance) => {
     AdminRoute(app,sellerController,auditLogsController,platformSettingsController,adminAccountsController,{ prefix: "/api" })
     InternalRoute(app,sellerController,{prefix: "/internal"})
     app.get<{ Querystring: Record<string, string | undefined> }>("/api/admin/events", {
-        preHandler: requireAdminRole,
+        preHandler: [requireInternalServiceAuth, requireAdminRole],
     }, platformEventsController.list.bind(platformEventsController));
     app.get<{ Params: { id: string } }>("/api/admin/events/:id", {
         preHandler: requireAdminRole,
@@ -65,7 +65,7 @@ export const routes = (app: FastifyInstance) => {
     app.get("/api/admin/events/stream", {
         preHandler: requireAdminRole,
     }, platformEventsController.stream.bind(platformEventsController));
-    app.post("/internal/platform-events", { preHandler: requireInternalServiceAuth }, platformEventsController.ingest.bind(platformEventsController));
+    app.post<{ Body: Record<string, unknown> }>("/internal/platform-events", { preHandler: requireInternalServiceAuth }, platformEventsController.ingest.bind(platformEventsController));
     app.post<{ Body: AuditLogEntry }>("/internal/audit-logs", {
         preHandler: requireInternalServiceAuth,
         schema: auditLogIngestSchema,
