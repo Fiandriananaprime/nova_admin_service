@@ -1,26 +1,31 @@
-import { timingSafeEqual } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { timingSafeEqual } from "node:crypto";
 
-export async function requireInternalServiceAuth(request: FastifyRequest, reply: FastifyReply) {
+const PUBLIC_PROBE_PATHS = new Set(["/health", "/ready", "/version", "/metrics"]);
+
+export async function internalServiceAuth(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const path = request.url.split("?", 1)[0] ?? request.url;
+  if (PUBLIC_PROBE_PATHS.has(path)) return;
+
   const expected = process.env["INTERNAL_SERVICE_TOKEN"];
-  if (!expected) return reply.code(503).send({ error: "Internal service authentication is not configured" });
-
-  // Prefer the dedicated service header because proxied requests may also
-  // carry the end-user's Bearer access token in the Authorization header.
-  const serviceHeader = request.headers["x-internal-service-token"];
-  const authorization = request.headers["authorization"];
-  const supplied = typeof serviceHeader === "string"
-    ? serviceHeader
-    : typeof authorization === "string" && authorization.startsWith("Bearer ")
-      ? authorization.slice("Bearer ".length)
-      : undefined;
-  if (typeof supplied !== "string") {
-    return reply.code(401).send({ error: "Unauthorized internal service request" });
+  if (!expected || Buffer.byteLength(expected, "utf8") < 32) {
+    request.log.error("INTERNAL_SERVICE_TOKEN is missing or too short");
+    await reply.code(503).send({ error: "Service authentication is not configured" });
+    return;
   }
 
-  const expectedBytes = Buffer.from(expected);
-  const suppliedBytes = Buffer.from(supplied);
+  const supplied = request.headers["x-internal-service-token"];
+  if (typeof supplied !== "string") {
+    await reply.code(401).send({ error: "Internal service authentication required" });
+    return;
+  }
+
+  const expectedBytes = Buffer.from(expected, "utf8");
+  const suppliedBytes = Buffer.from(supplied, "utf8");
   if (expectedBytes.length !== suppliedBytes.length || !timingSafeEqual(expectedBytes, suppliedBytes)) {
-    return reply.code(401).send({ error: "Unauthorized internal service request" });
+    await reply.code(401).send({ error: "Internal service authentication required" });
   }
 }
