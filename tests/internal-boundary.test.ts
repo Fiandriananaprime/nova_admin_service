@@ -53,6 +53,7 @@ describe("admin API gateway boundary", () => {
       url: "/api/admin/dashboard",
       headers: {
         "x-internal-service-token": sharedToken,
+        "authorization": "Bearer end-user-access-token",
         "x-user-id": "admin-1",
         "x-user-role": "super_admin",
       },
