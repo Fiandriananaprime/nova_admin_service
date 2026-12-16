@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { SellerController } from "../controller/sellers.controller.js";
 import { requireAdminRole } from "../middleware/adminRole.js";
+import { requireInternalServiceAuth } from "../middleware/internalServiceAuth.js";
 import { applicationDecisionSchema, applicationRejectionSchema, applicationReviewSchema, documentDecisionSchema } from "../schema/seller.schema.js";
 import type { AuditLogsController } from "../controller/audit-logs.controller.js";
 import type { PlatformSettingsController } from "../controller/platform-settings.controller.js";
@@ -27,6 +28,7 @@ export const AdminRoute = (
     option:{prefix:string}
 ) => {
     app.register((router) => {
+        router.addHook("preHandler", requireInternalServiceAuth);
         router.addHook("preHandler", requireAdminRole);
 
         router.get("/admin/dashboard", notImplementedResponse);
