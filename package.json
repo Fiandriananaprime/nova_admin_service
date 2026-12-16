@@ -1,6 +1,6 @@
 {
   "name": "nova_admin_service",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Admin microservice for NovaMarket, handling platform administration, moderation, management, and monitoring.",
   "main": "server.js",
   "type": "module",
