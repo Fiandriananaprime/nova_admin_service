@@ -65,7 +65,7 @@ export const routes = (app: FastifyInstance) => {
     app.get("/api/admin/events/stream", {
         preHandler: requireAdminRole,
     }, platformEventsController.stream.bind(platformEventsController));
-    app.post("/internal/platform-events", platformEventsController.ingest.bind(platformEventsController));
+    app.post("/internal/platform-events", { preHandler: requireInternalServiceAuth }, platformEventsController.ingest.bind(platformEventsController));
     app.post<{ Body: AuditLogEntry }>("/internal/audit-logs", {
         preHandler: requireInternalServiceAuth,
         schema: auditLogIngestSchema,
