@@ -47,7 +47,7 @@ export const createSellerGrpcService = (sellerRepository: SellerRepository) => (
     } catch (error) {
       return callback({
         code: grpc.status.INTERNAL,
-        details: error instanceof Error ? error.message : "Internal server error",
+        details: "Unable to retrieve approved seller business details",
       });
     }
   },
