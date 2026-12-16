@@ -14,6 +14,6 @@ describe("notImplementedResponse", () => {
     expect(response.json()).toEqual({
       error: "Not Implemented",
       code: "NOT_IMPLEMENTED",
-    }, 15000);
+    });
   });
 });
