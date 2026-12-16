@@ -2,6 +2,10 @@ import { prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/index.js";
 
 export class AuditLogRepository {
+  async create(data: Prisma.AuditLogUncheckedCreateInput) {
+    return prisma.auditLog.create({ data });
+  }
+
   async findMany(where: Prisma.AuditLogWhereInput, page: number, limit: number) {
     const [data, total] = await prisma.$transaction([
       prisma.auditLog.findMany({

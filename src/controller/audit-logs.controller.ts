@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { AuditLogFilters, AuditLogService } from "../service/audit-log.service.js";
+import type { AuditLogEntry, AuditLogFilters, AuditLogService } from "../service/audit-log.service.js";
 
 type AuditLogQuery = AuditLogFilters & {
   page?: string;
@@ -20,6 +20,10 @@ export class AuditLogsController {
     const log = await this.service.get(request.params.id);
     if (!log) return reply.code(404).send({ error: "Audit log not found" });
     return log;
+  }
+
+  ingest(request: FastifyRequest<{ Body: AuditLogEntry }>, reply: FastifyReply) {
+    return this.service.record(request.body).then(() => reply.code(204).send());
   }
 
   private positive(value: string | undefined, fallback: number): number {

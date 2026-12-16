@@ -24,6 +24,8 @@ import { requireInternalServiceAuth } from "./middleware/internalServiceAuth.js"
 import { AdminAccountsController } from "./controller/admin-accounts.controller.js";
 import { AdminAccountsService } from "./service/admin-accounts.service.js";
 import { AdminAccountsClient } from "./client/admin-accounts.client.js";
+import { auditLogIngestSchema } from "./schema/admin.schema.js";
+import type { AuditLogEntry } from "./service/audit-log.service.js";
 
 export const routes = (app: FastifyInstance) => {
 
@@ -64,6 +66,10 @@ export const routes = (app: FastifyInstance) => {
         preHandler: requireAdminRole,
     }, platformEventsController.stream.bind(platformEventsController));
     app.post("/internal/platform-events", platformEventsController.ingest.bind(platformEventsController));
+    app.post<{ Body: AuditLogEntry }>("/internal/audit-logs", {
+        preHandler: requireInternalServiceAuth,
+        schema: auditLogIngestSchema,
+    }, auditLogsController.ingest.bind(auditLogsController));
     app.get("/internal/platform-settings/commission", {
         preHandler: requireInternalServiceAuth,
     }, internalPlatformSettingsController.commission.bind(internalPlatformSettingsController));

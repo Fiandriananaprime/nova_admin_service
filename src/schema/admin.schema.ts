@@ -73,3 +73,30 @@ export const adminAccountStatusSchema = {
     additionalProperties: false,
   },
 } as const;
+
+export const auditLogIngestSchema = {
+  body: {
+    type: "object",
+    required: ["adminId", "adminName", "action", "resource", "ipAddress", "metadata"],
+    properties: {
+      adminId: { type: "string", format: "uuid" },
+      adminName: { type: "string", minLength: 1, maxLength: 200 },
+      action: { type: "string", minLength: 1, maxLength: 200 },
+      resource: { type: "string", minLength: 1, maxLength: 100 },
+      resourceId: { type: "string", maxLength: 100 },
+      ipAddress: { type: "string", minLength: 1, maxLength: 64 },
+      metadata: {
+        type: "object",
+        required: ["actorRole", "method", "path", "statusCode"],
+        properties: {
+          actorRole: { type: "string", enum: ["admin", "super_admin", "moderator"] },
+          method: { type: "string", enum: ["POST", "PUT", "PATCH", "DELETE"] },
+          path: { type: "string", minLength: 1, maxLength: 512 },
+          statusCode: { type: "integer", minimum: 100, maximum: 599 },
+        },
+        additionalProperties: false,
+      },
+    },
+    additionalProperties: false,
+  },
+} as const;

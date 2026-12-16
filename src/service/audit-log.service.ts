@@ -10,8 +10,22 @@ export type AuditLogFilters = {
   dateTo?: string;
 };
 
+export type AuditLogEntry = {
+  adminId: string;
+  adminName: string;
+  action: string;
+  resource: string;
+  resourceId?: string;
+  ipAddress: string;
+  metadata: Prisma.InputJsonValue;
+};
+
 export class AuditLogService {
   constructor(private readonly repository: AuditLogRepository) {}
+
+  record(entry: AuditLogEntry) {
+    return this.repository.create(entry);
+  }
 
   async list(filters: AuditLogFilters, page: number, limit: number) {
     const where: Prisma.AuditLogWhereInput = {

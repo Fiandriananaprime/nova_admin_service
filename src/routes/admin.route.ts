@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { SellerController } from "../controller/sellers.controller.js";
 import { requireAdminRole } from "../middleware/adminRole.js";
 import { applicationDecisionSchema, applicationRejectionSchema, applicationReviewSchema, documentDecisionSchema } from "../schema/seller.schema.js";
@@ -15,6 +15,9 @@ import {
 } from "../schema/admin.schema.js";
 import type { PlatformSettingsPatch } from "../types/platform-settings.js";
 
+export const notImplementedResponse = (_request: FastifyRequest, reply: FastifyReply) =>
+    reply.code(501).send({ error: "Not Implemented", code: "NOT_IMPLEMENTED" });
+
 export const AdminRoute = (
     app: FastifyInstance,
     sellersController : SellerController,
@@ -25,6 +28,12 @@ export const AdminRoute = (
 ) => {
     app.register((router) => {
         router.addHook("preHandler", requireAdminRole);
+
+        router.get("/admin/dashboard", notImplementedResponse);
+        router.get("/admin/top-sellers", notImplementedResponse);
+        router.get("/admin/reports/overview", notImplementedResponse);
+        router.get("/admin/reports/orders", notImplementedResponse);
+
         router.get("/admin/audit-logs", auditLogsController.list.bind(auditLogsController));
         router.get<{ Params: { id: string } }>("/admin/audit-logs/:id", {
             schema: auditLogIdSchema,
