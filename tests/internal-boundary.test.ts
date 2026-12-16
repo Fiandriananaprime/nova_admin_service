@@ -16,10 +16,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const handlers = (names: string[]) => Object.fromEntries(
+  names.map((name) => [name, vi.fn(async (_request: unknown, reply: any) => reply.send({ ok: true }))]),
+);
+
+const adminControllers = () => ({
+  sellers: handlers(["getAllApplication", "getApplicationDetail", "decideApplication", "reviewDocument", "approveApplication", "rejectApplication"]),
+  audit: handlers(["list", "get"]),
+  settings: handlers(["get", "update"]),
+  admins: handlers(["list", "get", "create", "updateStatus"]),
+});
+
 describe("admin API gateway boundary", () => {
   it("rejects a direct request without the internal gateway token", async () => {
     const app = Fastify();
-    AdminRoute(app, {} as any, {} as any, {} as any, {} as any, { prefix: "/api" });
+    const controllers = adminControllers();
+    AdminRoute(app, controllers.sellers as any, controllers.audit as any, controllers.settings as any, controllers.admins as any, { prefix: "/api" });
     await app.ready();
 
     const response = await app.inject({
@@ -34,7 +46,8 @@ describe("admin API gateway boundary", () => {
 
   it("checks the administrator role after the internal token", async () => {
     const app = Fastify();
-    AdminRoute(app, {} as any, {} as any, {} as any, {} as any, { prefix: "/api" });
+    const controllers = adminControllers();
+    AdminRoute(app, controllers.sellers as any, controllers.audit as any, controllers.settings as any, controllers.admins as any, { prefix: "/api" });
     await app.ready();
 
     const denied = await app.inject({
@@ -53,7 +66,7 @@ describe("admin API gateway boundary", () => {
       url: "/api/admin/dashboard",
       headers: {
         "x-internal-service-token": sharedToken,
-        "authorization": "Bearer end-user-access-token",
+        authorization: "Bearer end-user-access-token",
         "x-user-id": "admin-1",
         "x-user-role": "super_admin",
       },
