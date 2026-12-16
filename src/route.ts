@@ -19,6 +19,11 @@ import { AuditLogsController } from "./controller/audit-logs.controller.js";
 import { PlatformSettingsRepository } from "./repository/platform-settings.repository.js";
 import { PlatformSettingsService } from "./service/platform-settings.service.js";
 import { PlatformSettingsController } from "./controller/platform-settings.controller.js";
+import { InternalPlatformSettingsController } from "./controller/internal-platform-settings.controller.js";
+import { requireInternalServiceAuth } from "./middleware/internalServiceAuth.js";
+import { AdminAccountsController } from "./controller/admin-accounts.controller.js";
+import { AdminAccountsService } from "./service/admin-accounts.service.js";
+import { AdminAccountsClient } from "./client/admin-accounts.client.js";
 
 export const routes = (app: FastifyInstance) => {
 
@@ -36,11 +41,18 @@ export const routes = (app: FastifyInstance) => {
     const sellerController = new SellerController(sellerService);
     const platformEventsController = new PlatformEventsController(new PlatformEventService());
     const auditLogsController = new AuditLogsController(new AuditLogService(new AuditLogRepository()));
+    const platformSettingsService = new PlatformSettingsService(new PlatformSettingsRepository());
     const platformSettingsController = new PlatformSettingsController(
-        new PlatformSettingsService(new PlatformSettingsRepository()),
+        platformSettingsService,
+    );
+    const internalPlatformSettingsController = new InternalPlatformSettingsController(
+        platformSettingsService,
+    );
+    const adminAccountsController = new AdminAccountsController(
+        new AdminAccountsService(new AdminAccountsClient()),
     );
 
-    AdminRoute(app,sellerController,auditLogsController,platformSettingsController,{ prefix: "/api" })
+    AdminRoute(app,sellerController,auditLogsController,platformSettingsController,adminAccountsController,{ prefix: "/api" })
     InternalRoute(app,sellerController,{prefix: "/internal"})
     app.get<{ Querystring: Record<string, string | undefined> }>("/api/admin/events", {
         preHandler: requireAdminRole,
@@ -52,4 +64,7 @@ export const routes = (app: FastifyInstance) => {
         preHandler: requireAdminRole,
     }, platformEventsController.stream.bind(platformEventsController));
     app.post("/internal/platform-events", platformEventsController.ingest.bind(platformEventsController));
+    app.get("/internal/platform-settings/commission", {
+        preHandler: requireInternalServiceAuth,
+    }, internalPlatformSettingsController.commission.bind(internalPlatformSettingsController));
 };

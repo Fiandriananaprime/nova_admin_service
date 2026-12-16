@@ -4,7 +4,15 @@ import { requireAdminRole } from "../middleware/adminRole.js";
 import { applicationDecisionSchema, applicationRejectionSchema, applicationReviewSchema, documentDecisionSchema } from "../schema/seller.schema.js";
 import type { AuditLogsController } from "../controller/audit-logs.controller.js";
 import type { PlatformSettingsController } from "../controller/platform-settings.controller.js";
-import { auditLogIdSchema, platformSettingsSchema } from "../schema/admin.schema.js";
+import type { AdminAccountsController } from "../controller/admin-accounts.controller.js";
+import {
+    adminAccountIdSchema,
+    adminAccountListSchema,
+    adminAccountStatusSchema,
+    auditLogIdSchema,
+    createAdminAccountSchema,
+    platformSettingsSchema,
+} from "../schema/admin.schema.js";
 import type { PlatformSettingsPatch } from "../types/platform-settings.js";
 
 export const AdminRoute = (
@@ -12,6 +20,7 @@ export const AdminRoute = (
     sellersController : SellerController,
     auditLogsController: AuditLogsController,
     platformSettingsController: PlatformSettingsController,
+    adminAccountsController: AdminAccountsController,
     option:{prefix:string}
 ) => {
     app.register((router) => {
@@ -25,6 +34,20 @@ export const AdminRoute = (
             "/admin/platform-settings",
             { schema: platformSettingsSchema },
             platformSettingsController.update.bind(platformSettingsController),
+        );
+        router.get("/admin/admins", {
+            schema: adminAccountListSchema,
+        }, adminAccountsController.list.bind(adminAccountsController));
+        router.get<{ Params: { id: string } }>("/admin/admins/:id", {
+            schema: adminAccountIdSchema,
+        }, adminAccountsController.get.bind(adminAccountsController));
+        router.post("/admin/admins", {
+            schema: createAdminAccountSchema,
+        }, adminAccountsController.create.bind(adminAccountsController));
+        router.patch<{ Params: { id: string }; Body: { status: "active" | "suspended" } }>(
+            "/admin/admins/:id",
+            { schema: adminAccountStatusSchema },
+            adminAccountsController.updateStatus.bind(adminAccountsController),
         );
         router.get("/admin/sellers/applications",sellersController.getAllApplication.bind(sellersController));
         router.get<{ Params: { id: string } }>("/admin/sellers/applications/:id", sellersController.getApplicationDetail.bind(sellersController));
