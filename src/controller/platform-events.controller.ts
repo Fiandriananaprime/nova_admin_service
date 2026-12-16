@@ -59,11 +59,6 @@ export class PlatformEventsController {
   }
 
   async ingest(request: FastifyRequest<{ Body: Record<string, unknown> }>, reply: FastifyReply) {
-    const expected = process.env["INTERNAL_SERVICE_TOKEN"];
-    const authorization = request.headers["authorization"];
-    if (!expected || authorization !== `Bearer ${expected}`) {
-      return reply.code(401).send({ error: "Unauthorized internal service request" });
-    }
     try {
       const event = await this.service.ingest(request.body);
       return reply.code(201).send(event);
