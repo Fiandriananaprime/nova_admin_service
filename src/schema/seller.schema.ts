@@ -117,6 +117,18 @@ export const applicationRejectionSchema = {
   },
 } as const;
 
+export const applicationReviewSchema = {
+  body: {
+    type: "object",
+    required: ["status"],
+    properties: {
+      status: { type: "string", enum: ["approved", "rejected"] },
+      reason: { type: "string", maxLength: 2000 },
+    },
+    additionalProperties: false,
+  },
+} as const;
+
 export const documentDecisionSchema = {
   body: {
     type: "object",

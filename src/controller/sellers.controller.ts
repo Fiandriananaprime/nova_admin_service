@@ -4,6 +4,7 @@ import type {
     CreateSellerApplicationBody,
     GetApplicationQuery,
     SellerApplicationDecision,
+    SellerApplicationDecisionBody,
     SellerDocumentDecision,
 } from "../types/seller.js";
 import { AppError } from "../errorHandler/AppError.js";
@@ -19,8 +20,7 @@ export class SellerController {
         }>,
         reply: FastifyReply
     ){
-        const userId = request.headers["x-user-id"];
-        if (!userId) throw new AppError("UNAUTHORIZED", 401, "Authentication is required");
+        const userId = this.requireApplicant(request);
         const application = await this.sellerService.submitApplication({
             ...request.body,
             userId,
@@ -31,10 +31,7 @@ export class SellerController {
     }
 
     async getMyApplication(request: FastifyRequest, reply: FastifyReply) {
-        const userId = request.headers["x-user-id"];
-        if (typeof userId !== "string" || !userId) {
-            throw new AppError("UNAUTHORIZED", 401, "Authentication is required");
-        }
+        const userId = this.requireApplicant(request);
         return reply.status(200).send(await this.sellerService.getMyApplication(userId));
     }
 
@@ -42,15 +39,24 @@ export class SellerController {
         request: FastifyRequest<{ Body: CreateSellerApplicationBody }>,
         reply: FastifyReply,
     ) {
-        const userId = request.headers["x-user-id"];
-        if (typeof userId !== "string" || !userId) {
-            throw new AppError("UNAUTHORIZED", 401, "Authentication is required");
-        }
+        const userId = this.requireApplicant(request);
         const application = await this.sellerService.submitApplication({
             ...request.body,
             userId,
         });
         return reply.status(201).send(application);
+    }
+
+    private requireApplicant(request: FastifyRequest): string {
+        const userId = request.headers["x-user-id"];
+        if (typeof userId !== "string" || !userId) {
+            throw new AppError("UNAUTHORIZED", 401, "Authentication is required");
+        }
+        const role = request.headers["x-user-role"];
+        if (typeof role !== "string" || !["buyer", "seller"].includes(role.toLowerCase())) {
+            throw new AppError("FORBIDDEN", 403, "Buyer or seller access is required");
+        }
+        return userId;
     }
 
     async getAllApplication (request:FastifyRequest<{Querystring:GetApplicationQuery}>, reply:FastifyReply){
@@ -115,5 +121,22 @@ export class SellerController {
             adminId,
             request.body.reason,
         ));
+    }
+
+    async decideApplication(
+        request: FastifyRequest<{ Params: { id: string }; Body: SellerApplicationDecisionBody }>,
+        reply: FastifyReply,
+    ) {
+        const adminId = request.headers["x-user-id"];
+        if (typeof adminId !== "string" || !adminId) {
+            throw new AppError("UNAUTHORIZED", 401, "Authentication is required");
+        }
+
+        const { status, reason } = request.body;
+        const application = status === "approved"
+            ? await this.sellerService.approveApplication(request.params.id, adminId, reason)
+            : await this.sellerService.rejectApplication(request.params.id, adminId, reason ?? "");
+
+        return reply.status(200).send(application);
     }
 }

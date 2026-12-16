@@ -40,3 +40,8 @@ export type SellerDocumentDecision = {
 export type SellerApplicationDecision = {
     reason?: string;
 };
+
+export type SellerApplicationDecisionBody = {
+    status: "approved" | "rejected";
+    reason?: string;
+};

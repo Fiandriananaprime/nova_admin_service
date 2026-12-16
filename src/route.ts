@@ -13,6 +13,12 @@ import { SellerLifecycleClient } from "./client/seller-lifecycle.client.js";
 import { PlatformEventService } from "./service/platform-event.service.js";
 import { PlatformEventsController } from "./controller/platform-events.controller.js";
 import { requireAdminRole } from "./middleware/adminRole.js";
+import { AuditLogRepository } from "./repository/audit-log.repository.js";
+import { AuditLogService } from "./service/audit-log.service.js";
+import { AuditLogsController } from "./controller/audit-logs.controller.js";
+import { PlatformSettingsRepository } from "./repository/platform-settings.repository.js";
+import { PlatformSettingsService } from "./service/platform-settings.service.js";
+import { PlatformSettingsController } from "./controller/platform-settings.controller.js";
 
 export const routes = (app: FastifyInstance) => {
 
@@ -29,8 +35,12 @@ export const routes = (app: FastifyInstance) => {
     //Controller
     const sellerController = new SellerController(sellerService);
     const platformEventsController = new PlatformEventsController(new PlatformEventService());
+    const auditLogsController = new AuditLogsController(new AuditLogService(new AuditLogRepository()));
+    const platformSettingsController = new PlatformSettingsController(
+        new PlatformSettingsService(new PlatformSettingsRepository()),
+    );
 
-    AdminRoute(app,sellerController,{ prefix: "/api" })
+    AdminRoute(app,sellerController,auditLogsController,platformSettingsController,{ prefix: "/api" })
     InternalRoute(app,sellerController,{prefix: "/internal"})
     app.get<{ Querystring: Record<string, string | undefined> }>("/api/admin/events", {
         preHandler: requireAdminRole,

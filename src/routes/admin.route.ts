@@ -1,17 +1,38 @@
 import type { FastifyInstance } from "fastify";
 import type { SellerController } from "../controller/sellers.controller.js";
 import { requireAdminRole } from "../middleware/adminRole.js";
-import { applicationDecisionSchema, applicationRejectionSchema, documentDecisionSchema } from "../schema/seller.schema.js";
+import { applicationDecisionSchema, applicationRejectionSchema, applicationReviewSchema, documentDecisionSchema } from "../schema/seller.schema.js";
+import type { AuditLogsController } from "../controller/audit-logs.controller.js";
+import type { PlatformSettingsController } from "../controller/platform-settings.controller.js";
+import { auditLogIdSchema, platformSettingsSchema } from "../schema/admin.schema.js";
+import type { PlatformSettingsPatch } from "../types/platform-settings.js";
 
 export const AdminRoute = (
     app: FastifyInstance,
     sellersController : SellerController,
+    auditLogsController: AuditLogsController,
+    platformSettingsController: PlatformSettingsController,
     option:{prefix:string}
 ) => {
     app.register((router) => {
         router.addHook("preHandler", requireAdminRole);
+        router.get("/admin/audit-logs", auditLogsController.list.bind(auditLogsController));
+        router.get<{ Params: { id: string } }>("/admin/audit-logs/:id", {
+            schema: auditLogIdSchema,
+        }, auditLogsController.get.bind(auditLogsController));
+        router.get("/admin/platform-settings", platformSettingsController.get.bind(platformSettingsController));
+        router.patch<{ Body: PlatformSettingsPatch }>(
+            "/admin/platform-settings",
+            { schema: platformSettingsSchema },
+            platformSettingsController.update.bind(platformSettingsController),
+        );
         router.get("/admin/sellers/applications",sellersController.getAllApplication.bind(sellersController));
         router.get<{ Params: { id: string } }>("/admin/sellers/applications/:id", sellersController.getApplicationDetail.bind(sellersController));
+        router.patch<{ Params: { id: string }; Body: import("../types/seller.js").SellerApplicationDecisionBody }>(
+            "/admin/sellers/applications/:id",
+            { schema: applicationReviewSchema },
+            sellersController.decideApplication.bind(sellersController),
+        );
         router.patch<{
             Params: { id: string; documentId: string };
             Body: { status: "approved" | "rejected"; reason?: string };
