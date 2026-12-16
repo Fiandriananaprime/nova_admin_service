@@ -5,10 +5,15 @@ export async function requireInternalServiceAuth(request: FastifyRequest, reply:
   const expected = process.env["INTERNAL_SERVICE_TOKEN"];
   if (!expected) return reply.code(503).send({ error: "Internal service authentication is not configured" });
 
+  // Prefer the dedicated service header because proxied requests may also
+  // carry the end-user's Bearer access token in the Authorization header.
+  const serviceHeader = request.headers["x-internal-service-token"];
   const authorization = request.headers["authorization"];
-  const supplied = typeof authorization === "string" && authorization.startsWith("Bearer ")
-    ? authorization.slice("Bearer ".length)
-    : request.headers["x-internal-service-token"];
+  const supplied = typeof serviceHeader === "string"
+    ? serviceHeader
+    : typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice("Bearer ".length)
+      : undefined;
   if (typeof supplied !== "string") {
     return reply.code(401).send({ error: "Unauthorized internal service request" });
   }
