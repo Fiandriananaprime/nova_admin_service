@@ -21,7 +21,7 @@ export const startGrpcServer = async () => {
     server.bindAsync(
       `0.0.0.0:${port}`,
       grpc.ServerCredentials.createInsecure(),
-      (error) => {
+      (error:any) => {
         if (error) return reject(error);
         console.log(`Admin gRPC server running on port ${port}`);
         resolve();

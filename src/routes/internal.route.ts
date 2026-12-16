@@ -8,6 +8,7 @@ export const InternalRoute = (
     option: {prefix:string}
 ) => {
     app.register((router) => {
+        router.get("/seller-applications", sellerController.getMyApplication.bind(sellerController));
         router.post("/seller-applications",{schema:createSellerApplicationSchema},sellerController.createApplication.bind(sellerController))
     },option)
 }
