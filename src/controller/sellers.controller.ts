@@ -59,11 +59,18 @@ export class SellerController {
 
     async getAllApplication (request:FastifyRequest<{Querystring:GetApplicationQuery}>, reply:FastifyReply){
 
-        const {page = 1,limit = 20,status} = request.query;
+        const {status} = request.query;
+        const page = this.parsePositive(request.query.page, 1);
+        const limit = Math.min(100, this.parsePositive(request.query.limit, 20));
 
         const applications = await this.sellerService.getApplication({page,limit,...(status !== undefined && { status }),})
 
         return reply.status(200).send(applications);
+    }
+
+    private parsePositive(value: unknown, fallback: number): number {
+        const parsed = value == null ? fallback : Number(value);
+        return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
     }
 
     async getApplicationDetail(
