@@ -1,0 +1,285 @@
+openapi: 3.0.3
+info:
+  title: NovaMarket Admin Service
+  description: Internal administration service contract. Public clients use NovaApiGateway.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3008
+    description: Local development
+tags:
+  - name: Admin
+    description: Internal administration operations
+  - name: Seller
+    description: Seller verification application and document submission
+  - name: System
+    description: Common service health and monitoring endpoints
+paths:
+  /api/admin/sellers/applications:
+    get:
+      tags: [Admin]
+      operationId: listSellerApplications
+      summary: List seller applications
+      description: Requires an authenticated administrator role.
+      responses:
+        '200':
+          description: Paginated seller applications with document and review records
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/sellers/applications/{id}:
+    get:
+      tags: [Admin]
+      operationId: getSellerApplication
+      summary: Get seller application details
+      description: Requires an authenticated administrator role. Document links are private and expire after five minutes.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Application, documents, signed document links, and review history }
+        '404': { description: Application not found }
+        '403': { description: Administrator role required }
+  /api/admin/sellers/applications/{id}/documents/{documentId}:
+    patch:
+      tags: [Admin]
+      operationId: reviewSellerApplicationDocument
+      summary: Approve or reject a submitted document
+      description: Requires an authenticated administrator role. Rejected documents require a reason.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: documentId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+                reason: { type: string, maxLength: 2000 }
+              additionalProperties: false
+      responses:
+        '200': { description: Updated document decision }
+        '400': { description: Invalid decision }
+        '403': { description: Administrator role required }
+  /api/admin/sellers/applications/{id}/approve:
+    post:
+      tags: [Admin]
+      operationId: approveSellerApplication
+      summary: Approve and activate a seller application
+      description: Requires an authenticated administrator role. Every submitted document must already be approved.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 2000 }
+              additionalProperties: false
+      responses:
+        '200': { description: Approved application, auth role activation, and store provisioning result }
+        '409': { description: Application or document review is incomplete }
+        '503': { description: Auth or store service is unavailable; retry is safe }
+  /api/admin/sellers/applications/{id}/reject:
+    post:
+      tags: [Admin]
+      operationId: rejectSellerApplication
+      summary: Reject a seller application
+      description: Requires an authenticated administrator role. A rejection reason is mandatory.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 2000 }
+              additionalProperties: false
+      responses:
+        '200': { description: Rejected application with review record }
+        '403': { description: Administrator role required }
+  /internal/seller-applications:
+    get:
+      tags: [Seller]
+      operationId: getMySellerApplication
+      summary: Get the authenticated user's seller verification status through the gateway
+      parameters:
+        - in: header
+          name: x-user-id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Current application status and document decisions }
+        '401': { description: Authentication required }
+    post:
+      tags: [Seller]
+      operationId: createSellerApplication
+      summary: Submit or resubmit seller verification documents through the gateway's /auth/register/seller route
+      description: |
+        Requires an authenticated user. Each fileUrl is a Firebase Storage object path,
+        not a URL, under seller-kyc/{authenticated-user-id}/. The object must exist,
+        have custom metadata ownerId equal to the authenticated user ID, and be an image
+        or PDF no larger than 10 MB. Firebase Storage rules must prevent writes to another
+        user's namespace and require ownerId to match the Firebase-authenticated uploader.
+      parameters:
+        - in: header
+          name: x-user-id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store]
+              anyOf:
+                - required: [documents]
+                - properties:
+                    store:
+                      required: [documents]
+              properties:
+                comments: { type: string }
+                store:
+                  type: object
+                  required: [location, businessType]
+                  properties:
+                    location: { type: string }
+                    name: { type: string }
+                    storeName: { type: string, deprecated: true }
+                    businessType: { type: string, enum: [individual, company] }
+                    taxId: { type: string }
+                    registrationNumber: { type: string }
+                    documents:
+                      type: array
+                      minItems: 1
+                      maxItems: 10
+                      items:
+                        type: object
+                        required: [type, fileUrl]
+                        properties:
+                          type:
+                            type: string
+                            enum: [identity, business_registration, tax_document, bank_account]
+                          fileUrl:
+                            type: string
+                            maxLength: 1024
+                            description: Firebase Storage object path (legacy field name; never a URL)
+                documents:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [type, fileUrl]
+                    properties:
+                      type:
+                        type: string
+                        enum: [identity, business_registration, tax_document, bank_account]
+                      fileUrl:
+                        type: string
+                        maxLength: 1024
+                        description: Firebase Storage object path (legacy field name; never a URL)
+      responses:
+        '201': { description: Seller application submitted }
+        '400': { description: Invalid document path or file metadata }
+        '401': { description: Authentication required }
+        '409': { description: Application cannot be submitted in its current state }
+      parameters:
+        - in: header
+          name: x-user-id
+          required: true
+          schema: { type: string, format: uuid }
+  /health:
+    get:
+      tags: [System]
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+  /ready:
+    get:
+      tags: [System]
+      operationId: getReady
+      responses:
+        '200':
+          description: Service is ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadyResponse' }
+        '503':
+          description: Service is not ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotReadyResponse' }
+  /version:
+    get:
+      tags: [System]
+      operationId: getVersion
+      responses:
+        '200':
+          description: Version information
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionResponse' }
+  /metrics:
+    get:
+      tags: [System]
+      operationId: getMetrics
+      responses:
+        '200':
+          description: Prometheus metrics
+          content:
+            text/plain:
+              schema: { type: string }
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    ReadyResponse:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ready] }
+        checks: { type: object, additionalProperties: { type: string } }
+    NotReadyResponse:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [not_ready] }
+        checks: { type: object, additionalProperties: { type: string } }
+    VersionResponse:
+      type: object
+      required: [service, version, commit]
+      properties:
+        service: { type: string }
+        version: { type: string }
+        commit: { type: string }

@@ -1,3 +1,4 @@
+import { internalServiceAuth } from "./middleware/internalServiceAuth.js";
 import Fastify from "fastify"
 import { 
   registerHealth,registerReady, 
@@ -10,6 +11,8 @@ import { prisma } from "./database/prisma.js";
 
 
 export const app = Fastify();
+
+app.addHook("onRequest", internalServiceAuth);
 
 registerHealth(app);
 
