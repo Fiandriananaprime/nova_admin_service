@@ -158,7 +158,9 @@ describe("Admin service route composition", () => {
       headers: adminHeaders(),
     });
     expect(deferred.statusCode).toBe(501);
-    expect(deferred.json()).toEqual({ error: "Not Implemented", code: "NOT_IMPLEMENTED" });
+    expect(deferred.json()).toEqual({
+      error: { code: "NOT_IMPLEMENTED", message: "This feature is not implemented yet." },
+    });
 
     const eventsNoToken = await app.inject({ method: "GET", url: "/api/admin/events" });
     expect(eventsNoToken.statusCode).toBe(401);

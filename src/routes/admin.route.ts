@@ -17,7 +17,12 @@ import {
 import type { PlatformSettingsPatch } from "../types/platform-settings.js";
 
 export const notImplementedResponse = (_request: FastifyRequest, reply: FastifyReply) =>
-    reply.code(501).send({ error: "Not Implemented", code: "NOT_IMPLEMENTED" });
+    reply.code(501).send({
+        error: {
+            code: "NOT_IMPLEMENTED",
+            message: "This feature is not implemented yet.",
+        },
+    });
 
 export const AdminRoute = (
     app: FastifyInstance,
@@ -33,6 +38,7 @@ export const AdminRoute = (
 
         router.get("/admin/dashboard", notImplementedResponse);
         router.get("/admin/top-sellers", notImplementedResponse);
+        router.get("/admin/reports", notImplementedResponse);
         router.get("/admin/reports/overview", notImplementedResponse);
         router.get("/admin/reports/orders", notImplementedResponse);
 
