@@ -12,8 +12,10 @@ describe("notImplementedResponse", () => {
 
     expect(response.statusCode).toBe(501);
     expect(response.json()).toEqual({
-      error: "Not Implemented",
-      code: "NOT_IMPLEMENTED",
+      error: {
+        code: "NOT_IMPLEMENTED",
+        message: "This feature is not implemented yet.",
+      },
     });
   });
 });
