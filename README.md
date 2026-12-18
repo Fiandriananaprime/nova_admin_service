@@ -56,3 +56,10 @@ All `/api/admin/*` requests require the internal service token before administra
 ## CI
 
 GitHub Actions installs private npm dependencies, generates Prisma Client, compiles TypeScript, and runs Vitest. CI needs read access to the private NovaMarket npm packages.
+
+## Shared contracts
+
+- `@Fiandriananaprime/nova_api_type` is pinned to exact version `2.0.1`.
+- `@Fiandriananaprime/nova_grpc` is pinned to exact version `0.6.1`; canonical protobuf contracts live in `nova_grpc/proto`.
+- Unimplemented routes return `501` with code `NOT_IMPLEMENTED`.
+- Verify with `npm test -- --run` and `npm run build`.
